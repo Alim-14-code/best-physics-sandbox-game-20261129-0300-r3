@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORBITWORKS — Gravity Slingshot Sandbox</title>
+<style>
+  :root {
+    --bg: #070714;
+    --panel: #101024;
+    --panel2: #181838;
+    --line: #2a2a55;
+    --text: #e8eefc;
+    --muted: #9aa7c7;
+    --accent: #2ee6a8;
+    --gold: #ffe27a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { width: 1280px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 14px; padding: 10px 14px;
+    background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: 1px; white-space: nowrap; }
+  header h1 span { color: var(--accent); }
+  header .tag { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  #toolbar { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+  .tool { background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 7px 10px; font-size: 13px; cursor: pointer; }
+  .tool:hover { border-color: var(--accent); }
+  .tool.active { background: var(--accent); color: #06110c; border-color: var(--accent);
+    font-weight: 700; }
+  #hud { display: flex; align-items: center; gap: 16px; padding: 8px 14px;
+    background: var(--panel); border-bottom: 1px solid var(--line); font-size: 14px; }
+  #hud .spacer { flex: 1; }
+  #hud-level { font-weight: 700; }
+  #hud-phase { color: var(--muted); font-size: 13px; }
+  .controls { display: flex; align-items: center; gap: 8px; padding: 8px 14px;
+    background: var(--panel); border-bottom: 1px solid var(--line); font-size: 13px; }
+  .controls label { color: var(--muted); }
+  button.action { background: var(--accent); color: #06110c; border: none; border-radius: 8px;
+    padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  button.action:hover { filter: brightness(1.1); }
+  button.action:disabled { background: #334; color: #889; cursor: default; }
+  button.ghost { background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 12px; font-size: 13px; cursor: pointer; }
+  button.ghost:hover { border-color: var(--accent); }
+  select { background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 7px 8px; font-size: 13px; }
+  input[type="range"] { width: 130px; accent-color: var(--accent); }
+  #stage { position: relative; width: 1280px; height: 720px; }
+  #game { display: block; width: 1280px; height: 720px; touch-action: none; cursor: crosshair; }
+  .overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(4, 4, 16, 0.72); z-index: 10; }
+  .overlay.hidden, .hidden { display: none !important; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 26px 30px; max-width: 560px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,0.6); }
+  .card h2 { margin: 0 0 8px; font-size: 26px; }
+  .card p { color: var(--muted); line-height: 1.55; margin: 8px 0; font-size: 15px; }
+  .card .stars { font-size: 30px; color: var(--gold); letter-spacing: 4px; margin: 6px 0; }
+  .card .row { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
+  .card kbd { background: var(--panel2); border: 1px solid var(--line); border-radius: 5px;
+    padding: 1px 6px; font-family: inherit; }
+  #toast { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+    background: rgba(10, 10, 30, 0.88); border: 1px solid var(--line); border-radius: 999px;
+    padding: 8px 18px; font-size: 14px; z-index: 5; pointer-events: none; white-space: nowrap; }
+  footer { padding: 8px 14px; color: var(--muted); font-size: 12px; background: var(--panel); }
+  footer b { color: var(--text); }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ORBIT<span>WORKS</span></h1>
+  <span class="tag">gravity slingshot sandbox</span>
+  <div id="toolbar" role="toolbar" aria-label="Sandbox tools"></div>
+</header>
+
+<div id="hud">
+  <span id="hud-level">Level 1</span>
+  <span id="hud-fuel">⛽ Fuel 100%</span>
+  <span id="hud-rings">💫 Rings 0/3</span>
+  <span id="hud-score">⭐ Score 0</span>
+  <span id="hud-time">⏱ —</span>
+  <span class="spacer"></span>
+  <span id="hud-phase">Aim — drag from the station</span>
+</div>
+
+<div class="controls">
+  <button id="btn-launch" class="action">🚀 Launch</button>
+  <button id="btn-reset" class="ghost">↺ Reset</button>
+  <button id="btn-sandbox" class="ghost">★ Free Sandbox</button>
+  <label for="level-select">Level</label>
+  <select id="level-select" aria-label="Choose level"></select>
+  <label for="mass-slider">Body mass</label>
+  <input id="mass-slider" type="range" min="300" max="6000" step="100" value="1500">
+  <span id="mass-value">1,500</span>
+  <span class="spacer" style="flex:1"></span>
+  <button id="btn-help" class="ghost">❓ How to play</button>
+  <button id="btn-mute" class="ghost">🔊 Sound</button>
+</div>
+
+<div id="stage">
+  <canvas id="game" width="1280" height="720"
+    aria-label="ORBITWORKS: aim the probe, slingshot around planets, collect stardust rings and land on the pad"></canvas>
+  <p id="status" role="status" aria-live="polite"></p>
+  <div id="toast" class="hidden"></div>
+
+  <div id="overlay" class="overlay hidden">
+    <div class="card">
+      <h2 id="overlay-title">Level complete!</h2>
+      <div id="overlay-stars" class="stars"></div>
+      <p id="overlay-body"></p>
+      <div class="row">
+        <button id="overlay-next" class="action">Next level →</button>
+        <button id="overlay-retry" class="action">↺ Try again</button>
+        <button id="overlay-close" class="ghost">Keep looking</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="help" class="overlay hidden">
+    <div class="card" style="text-align:left; max-width: 600px;">
+      <h2 style="text-align:center;">How to play ORBITWORKS</h2>
+      <p><b>1 · Aim.</b> Drag from the launch station — pull back like a slingshot. The dotted line is a live prediction of your real flight path: it bends around every planet, star and black hole.</p>
+      <p><b>2 · Fly.</b> Release to launch. While flying, steer with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys — thrusters burn fuel, so spend it wisely.</p>
+      <p><b>3 · Collect &amp; land.</b> Fly through every stardust ring, then touch down softly on the glowing pad. Too fast, or into a planet, and the probe is scrap.</p>
+      <p><b>Sandbox.</b> Pick a tool from the toolbar — planet, star, black hole, asteroids, ring, pad — click the sky to place it, drag bodies with the Move tool, delete with the trash tool, and set a new body's mass with the slider. Then launch and watch your own system fly.</p>
+      <p style="text-align:center;"><kbd>R</kbd> reset &nbsp;·&nbsp; <kbd>M</kbd> mute &nbsp;·&nbsp; <kbd>H</kbd> help</p>
+      <div class="row"><button id="help-close" class="action">Got it — fly!</button></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <b>ORBITWORKS</b> — a gravity slingshot physics sandbox. Custom N-body engine, no libraries, no network.
+  Drag to aim · WASD to steer · collect the rings · land soft.
+</footer>
+
+<script src="./src/gravity.js"></script>
+<script src="./src/bodies.js"></script>
+<script src="./src/levels.js"></script>
+<script src="./src/render.js"></script>
+<script src="./src/input.js"></script>
+<script src="./src/audio.js"></script>
+<script src="./src/ui.js"></script>
+<script src="./src/main.js"></script>
+</body>
+</html>
